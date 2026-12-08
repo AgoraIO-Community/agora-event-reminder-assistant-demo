@@ -1,5 +1,7 @@
 'use client';
 
+import { ensureWorkspaceSession } from '@/lib/browser-workspace';
+
 import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { ScenarioIdentity } from './ScenarioIdentity';
@@ -26,6 +28,7 @@ import {
   QuickstartPreCallCard,
 } from './QuickstartPreCallCard';
 import { ConversationWorkspace } from './ConversationWorkspace';
+import { EventWorkspace } from './EventWorkspace';
 
 // Dynamically import the ConversationComponent with ssr disabled
 const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
@@ -94,6 +97,8 @@ export default function LandingPage() {
     }
   };
   const [outcome, setOutcome] = useState('');
+  const [activeInviteToken, setActiveInviteToken] = useState('inv-valid-alex');
+  const [workspaceRefreshSignal, setWorkspaceRefreshSignal] = useState(0);
 
   // Preload heavy modules on mount so they're already cached when the user
   // clicks the start button — eliminates the ~1.8s dynamic-import delay.
@@ -145,6 +150,7 @@ export default function LandingPage() {
       // 2. Run agent invite and RTM setup in parallel — both only need the token response.
       //    RTM must be ready before ConversationComponent mounts so AgoraVoiceAI
       //    can subscribe immediately. Agent invite is non-fatal.
+      await ensureWorkspaceSession().catch(() => {});
       const [agentData, rtm] = await Promise.all([
         // 2a. Start the AI agent
         fetch('/api/invite-agent', {
@@ -153,6 +159,7 @@ export default function LandingPage() {
           body: JSON.stringify({
             requester_id: responseData.uid,
             channel_name: responseData.channel,
+            invite_token: activeInviteToken,
           } as ClientStartRequest),
         })
           .then(async (res) => {
@@ -190,6 +197,7 @@ export default function LandingPage() {
         startedAt: Date.now(),
       });
       setShowConversation(true);
+      setWorkspaceRefreshSignal((n) => n + 1);
     } catch (err) {
       setActivity({ state: 'error', micEnabled: false });
       setInspection((previous) => ({
@@ -299,6 +307,7 @@ export default function LandingPage() {
           Date.now() >= agoraData.startedAt + SESSION_LIMIT_MS,
       );
       setEnded(true);
+      setWorkspaceRefreshSignal((n) => n + 1);
     } catch (err) {
       console.error('Error ending voice session:', err);
       setError(
@@ -455,6 +464,12 @@ export default function LandingPage() {
           </p>
         )}
       </ConversationWorkspace>
+      <EventWorkspace
+        inviteToken={activeInviteToken}
+        onInviteTokenChange={setActiveInviteToken}
+        isLive={showConversation}
+        refreshSignal={workspaceRefreshSignal}
+      />
       <ScenarioInspector
         scenario={scenario}
         snapshot={inspection}

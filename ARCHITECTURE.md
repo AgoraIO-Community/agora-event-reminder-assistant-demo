@@ -2,7 +2,7 @@
 
 ## Components
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. Next.js only signs credentials and starts/stops the managed Agent. No business session, data API, local file store or persistent application database is required. Native Node.js, Docker and a Next.js-compatible serverless deployment use the same conversation flow. Actual hosted voice acceptance remains a separate check.
+The browser uses Agora RTC for audio and RTM for transcripts and Agent events. Next.js serves the sandbox workspace and starts and stops the managed Agent. Manual actions and configured HTTPS voice tools use the same SQLite store.
 
 ## Session time limit
 
@@ -16,7 +16,7 @@ The page requests an RTC/RTM token and starts the managed Agent using requester_
 
 ## State
 
-Scenario instructions and static public reference material are bundled with the app. Current-call transcript, activity and Inspector state live in browser memory. There is no business Map, writable result file, business API or application database.
+Scenario instructions and public fixtures are bundled. The browser retains current-call transcript, activity and Inspector state in memory. SQLite stores sandbox drafts and confirmed records.
 
 ## Ownership and invariants
 
@@ -24,20 +24,19 @@ LandingPage owns bootstrap and RTM. ConversationComponent owns RTC/toolkit subsc
 
 ## Deployment
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. Next.js only signs credentials and starts/stops the managed Agent. No business session, data API, local file store or persistent application database is required. Native Node.js, Docker and a Next.js-compatible serverless deployment use the same conversation flow. Actual hosted voice acceptance remains a separate check.
+The browser uses Agora RTC for audio and RTM for transcripts and Agent events. Next.js serves the sandbox workspace and starts and stops the managed Agent. Manual actions and configured HTTPS voice tools use the same SQLite store.
 
-Supply NEXT_PUBLIC_AGORA_APP_ID at build and runtime and keep NEXT_AGORA_APP_CERTIFICATE server-only. No persistent volume is required. Synthetic verification does not prove real speech or hosted reachability.
+Supply NEXT_PUBLIC_AGORA_APP_ID at build and runtime and keep NEXT_AGORA_APP_CERTIFICATE server-only. Use a writable persistent volume for the SQLite sandbox. Synthetic verification does not prove real speech or hosted reachability.
 
 ## Usage FAQ ownership
 
 `components/ScenarioFaq.tsx` owns static usage answers; `styles/faq.css` owns disclosure styling, scrolling and transitions. Its header trigger and content share a Radix Dialog root in `LandingPage`. Dialog handles focus trapping, Escape/backdrop dismissal and returning focus to the trigger. FAQ has no session or business API calls.
 
 
-## Phase-one conversation update — 2026-11-08
+## Sandbox workflow
 
-Hear a reminder for a fictional webinar, review its schedule and say whether you plan to attend. This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep details in the current conversation. Do not claim a real registration, reminder, survey submission, callback, payment or saved result. Do not request secrets or unnecessary personal identifiers.
+Use a sample invitation to view a fictional webinar, compare time zones, and review and save one current RSVP. The event card offers a calendar download and reveals a sample join URL for verified Yes or Maybe responses.
 
-See [current capabilities](README.md#what-you-can-do), the [conversation contract](ARCHITECTURE.md#conversation-behavior) and [verification guidance](AGENTS.md#verification-and-maintenance). Tools remain disabled, and no persistent business operations are provided.
 
 ## Conversation behavior
 
@@ -55,7 +54,7 @@ If asked to set a reminder, add a calendar entry, register or receive a recordin
 
 ### Capability boundary
 
-This is a fictional example webinar with a configured schedule, not evidence of a real Agora event announcement. No attendee, personal registration, event updates or email/calendar system is connected. Do not assume the caller is registered, invent personal links or alternative sessions, update attendance, promise a recording, send an invitation or arrange a callback. Distinguish planned recording information from an available recording.
+Treat event and attendee data as fictional. Current RSVP and join eligibility come from the stored invitation record. The voice response never includes the join URL. The workspace exposes an .ics download and an eligible attendee’s sample join URL.
 
 ### Source ownership
 
@@ -68,9 +67,9 @@ No reference generation performs a business lookup or saves state. Fictional add
 
 ## Generated demonstration event schedule
 
-Like the hotel and parent-trial demos, `getScenarioKnowledge(now)` generates dates from the business-local calendar at startup. `getDemoDates` supplies the New York calendar dates; the webinar starts the following day at 2 PM and lasts 45 minutes. Its offset is computed for the event date, including U.S. daylight-saving transitions. Eastern, Central, Mountain and Pacific start labels are all formatted from the same event instant.
+Like the hotel and parent-trial demos, `getScenarioKnowledge(now)` generates dates from the business-local calendar for voice-only startup and initial database seeding. `getDemoDates` supplies the New York calendar dates; the webinar starts the following day at 2 PM and lasts 45 minutes. Its offset is computed for the event date, including U.S. daylight-saving transitions. Eastern, Central, Mountain and Pacific start labels are all formatted from the same event instant.
 
-`getScenarioPrompt` captures one clock value for both current-date context and the event reference. The invite route calls it for every new Agent; no module-level prompt snapshot freezes the event at import or deployment time. The configured schedule remains fixed for the current conversation, even across midnight. A new conversation receives a new future demonstration date. This generates fictional reference material, not a real event listing, personal reminder or rescheduled event.
+`getScenarioPrompt` captures one clock value for both current-date context and the event reference. Voice-only sessions generate their reference when they start and keep it fixed across midnight. With sandbox tools enabled, the Agent reads the seeded date from SQLite. The valid synthetic invitations expire seven days after the seeded event. A fresh database path seeds a new fixture.
 
 Scenario regressions cover the original expired date, later years, business-local/UTC disagreement, leap days, year rollover, spring/fall offsets and 45-minute duration. The mocked Agent startup test advances the clock after importing the route and checks that a later conversation receives the new schedule without restarting the process. Real speech and hosted behavior require separate acceptance.
 
@@ -83,3 +82,9 @@ The Agent start/stop routes explicitly mint tokens with `ConvoAITokenBuilder.bui
 ## Lint dependency security compatibility
 
 The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including the latest typescript-estree 8.72.2 dependency range. A parent-scoped pnpm override selects minimatch 11.0.1 only for `@typescript-eslint/typescript-estree>minimatch`; it does not replace unrelated consumers. Node.js 24 satisfies its runtime requirement, and the caller uses the retained CommonJS `minimatch` function with `dot: true`. Recheck and remove this compatibility override when the upstream dependency range includes a patched version. Run the complete verification suite and an official-registry audit after lockfile updates.
+
+## Invitation and RSVP
+
+Pick a synthetic invitation and compare event and browser-local times. Review and confirm Yes, No, or Maybe. An expired or wrong invitation withholds attendee details and links. The sandbox stores one current RSVP per invitation.
+
+For persistent sandbox records, run a single Next.js instance on Node.js 24 with a writable disk. SQLite defaults to `.scenario-data/`. Set `SCENARIO_DB_PATH` to a file on a persistent volume for Docker or a hosted server. Use Vercel for the voice preview or deploy the full sandbox on a persistent Node.js host. Manual edits work on localhost. To let the managed Agent use the same records, set `SCENARIO_TOOL_BASE_URL` to the trusted public HTTPS origin of that server and load the workspace before starting the voice session.

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Hear a reminder for a fictional webinar, review its schedule and say whether you plan to attend. This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep details in the current conversation. Do not claim a real registration, reminder, survey submission, callback, payment or saved result. Do not request secrets or unnecessary personal identifiers.
+Use a sample invitation to view a fictional webinar, compare time zones, and review and save one current RSVP. The event card offers a calendar download and reveals a sample join URL for verified Yes or Maybe responses.
 
 ## 2. Try the Demo
 
@@ -11,24 +11,24 @@ Run the app using [local setup](README.md#run-it). Choose `Start event reminder`
 - What is the webinar about?
 - I am not sure I can attend. Help me review my options.
 
-Ask for a verbal recap before ending. Only the current page retains the transcript and session diagnostics; no business record is created.
+Pick a synthetic invitation and compare event and browser-local times. Review and confirm Yes, No, or Maybe. An expired or wrong invitation withholds attendee details and links. The sandbox stores one current RSVP per invitation.
 
 ## 3. Architecture & Tech Stack
 
-The browser uses Agora RTC for audio and RTM for transcript and Agent events. Next.js only signs credentials and starts/stops the managed Agent. No business session, data API, local file store or persistent application database is required. Native Node.js, Docker and a Next.js-compatible serverless deployment use the same conversation flow. Actual hosted voice acceptance remains a separate check.
+The browser uses Agora RTC for audio and RTM for transcripts and Agent events. Next.js serves the sandbox workspace and starts and stops the managed Agent. Manual actions and configured HTTPS voice tools use the same SQLite store.
 
 Next.js 16, React 19, TypeScript, agora-agents, Agora RTC/RTM and the adopted agent-ui components provide the existing voice lifecycle.
 
 ## 4. Prerequisites & Configuration
 
-Use Node.js 22+, pnpm 9.15.9 and an Agora project with RTC, Signaling and Conversational AI. Configure `env.local.example` in `.env.local`.
+Use Node.js 24, pnpm 9.15.9 and an Agora project with RTC, Signaling and Conversational AI. Configure `env.local.example` in `.env.local`.
 
 | Variable | Required | Exposure |
 | --- | --- | --- |
 | `NEXT_PUBLIC_AGORA_APP_ID` | Yes | Public; build and runtime |
 | `NEXT_AGORA_APP_CERTIFICATE` | Yes | Server runtime only |
 
-The default managed pipeline needs no vendor key. Business-tool origins and business-storage variables are not used.
+For persistent sandbox records, run a single Next.js instance on Node.js 24 with a writable disk. SQLite defaults to `.scenario-data/`. Set `SCENARIO_DB_PATH` to a file on a persistent volume for Docker or a hosted server. Use Vercel for the voice preview or deploy the full sandbox on a persistent Node.js host. Manual edits work on localhost. To let the managed Agent use the same records, set `SCENARIO_TOOL_BASE_URL` to the trusted public HTTPS origin of that server and load the workspace before starting the voice session.
 
 ## 5. Quick Start
 
@@ -42,7 +42,7 @@ Create .env.local from env.local.example only when absent, fill the two required
 
 ## 6. How It Works
 
-The start action requests a combined RTC/RTM token and starts the managed Agent with only requester_id and channel_name. The assistant follows lib/agent-config.ts. No business session is created before voice startup, and legacy tool environment variables cannot enable business operations.
+The start action requests a combined RTC/RTM token and starts the managed Agent. The configured HTTPS tool origin and browser workspace session enable the sandbox tool workflow.
 
 See [current capabilities](README.md#what-you-can-do) for the conversation boundary and [verification guidance](AGENTS.md#verification-and-maintenance) for checks.
 
@@ -50,7 +50,7 @@ Each session ends automatically after 10 minutes; choose Start again to continue
 
 ## 7. Customize for Your Business
 
-Edit lib/agent-config.ts for the role, workflow, greeting and static public reference material. Edit lib/presentation.ts for the scenario entry and visible identity. Keep lib/runtime-profile.ts aligned with the invite route. Adding business integrations is outside this first version.
+Edit lib/agent-config.ts for the role, workflow, greeting and static public reference material. Edit lib/presentation.ts for the scenario entry and visible identity. Keep lib/runtime-profile.ts aligned with the invite route. Adapt the sandbox adapter separately when connecting a real provider.
 
 ## 8. Deployment & Validation
 
@@ -63,12 +63,11 @@ Mocked startup and build checks do not establish real speech quality or hosted c
 Choose FAQ in the header to read scenario-specific usage answers in a right-side drawer. It is available before starting a conversation and does not start a session.
 
 
-## Phase-one conversation update — 2026-11-08
+## Sandbox workflow
 
-Hear a reminder for a fictional webinar, review its schedule and say whether you plan to attend. This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep details in the current conversation. Do not claim a real registration, reminder, survey submission, callback, payment or saved result. Do not request secrets or unnecessary personal identifiers.
+Use a sample invitation to view a fictional webinar, compare time zones, and review and save one current RSVP. The event card offers a calendar download and reveals a sample join URL for verified Yes or Maybe responses.
 
-See [current capabilities](README.md#what-you-can-do), the [conversation contract](ARCHITECTURE.md#conversation-behavior) and [verification guidance](AGENTS.md#verification-and-maintenance). Tools remain disabled, and no persistent business operations are provided.
 
 ## Demonstration event dates
 
-The event schedule is generated when each conversation starts: the following New York calendar day, from 2 to 2:45 PM Eastern. `lib/scenario-knowledge.ts` computes exact dates and U.S. time-zone conversions using the event date’s DST offset. The generated schedule is held fixed within that conversation. A later conversation gets a fresh future date; no real event is rescheduled and no reminder is saved.
+The sandbox seeds one event on first use. Voice-only calls generate a fictional event for the following New York day. The event timezone is America/New_York and the displayed offset follows its date.

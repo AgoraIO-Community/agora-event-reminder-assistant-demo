@@ -58,6 +58,35 @@ async function main() {
     assert.match((captured as unknown as Agent).instructions!, /"date":"2026-11-23"/);
     assert.doesNotMatch((captured as unknown as Agent).instructions!, /"date":"2026-11-21"/);
     assert.equal(starts, 3);
+
+    // When SCENARIO_TOOL_BASE_URL is an https:// origin, synchronous HTTP tools
+    // and static filler words are activated without altering the date rollover behavior.
+    const originalToolBase = process.env.SCENARIO_TOOL_BASE_URL;
+    process.env.SCENARIO_TOOL_BASE_URL = 'https://tools.example.test';
+    try {
+      const withTools = await POST(new NextRequest('http://localhost/api/invite-agent', {
+        method: 'POST',
+        headers: { cookie: 'agora-workspace-07=' + 'A'.repeat(43) },
+        body: JSON.stringify({ requester_id: 'voice-user', channel_name: 'tools-demo-channel' }),
+      }));
+      assert.equal(withTools.status, 200);
+      const actualWithTools = captured as unknown as Agent;
+      assert.equal(actualWithTools.advancedFeatures?.enable_rtm, true);
+      assert.equal(actualWithTools.advancedFeatures?.enable_tools, true);
+      assert.equal(actualWithTools.llm?.tools?.length, 3);
+      assert.deepEqual(
+        actualWithTools.llm?.tools?.map((t) => t.function.name),
+        ['get_event_details', 'get_attendee_rsvp', 'set_attendee_rsvp'],
+      );
+      assert.equal(actualWithTools.fillerWords?.enable, true);
+      assert.equal(actualWithTools.fillerWords?.trigger?.mode, 'fixed_time');
+      assert.equal(actualWithTools.fillerWords?.trigger?.fixed_time_config?.response_wait_ms, 1500);
+      assert.match(actualWithTools.instructions!, /Use the stored event schedule/);
+      assert.doesNotMatch(actualWithTools.instructions!, /Generated fictional event reference/);
+    } finally {
+      if (originalToolBase === undefined) delete process.env.SCENARIO_TOOL_BASE_URL;
+      else process.env.SCENARIO_TOOL_BASE_URL = originalToolBase;
+    }
   } finally {
     mock.timers.reset();
     Agent.prototype.createSession = originalCreate;

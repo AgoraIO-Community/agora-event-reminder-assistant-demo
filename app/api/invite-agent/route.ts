@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getWorkspaceSession } from '@/lib/workspace-session';
 import {
   AgoraClient,
   Agent,
@@ -13,6 +14,7 @@ import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
 import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
 import { getScenarioTools } from '@/lib/agent-tools';
+import { bindInvitationSession } from '@/lib/event-store';
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
 const agentUid = String(DEFAULT_AGENT_UID);
@@ -28,7 +30,7 @@ export async function POST(request: NextRequest) {
     // --- 1. Parse request ---
 
     const body: ClientStartRequest = await request.json();
-    const { requester_id, channel_name } = body;
+    const { requester_id, channel_name, invite_token } = body;
 
     // Validate required env vars on first request so misconfiguration surfaces
     // with a clear error message rather than a silent failure.
@@ -47,7 +49,28 @@ export async function POST(request: NextRequest) {
     // AgoraClient authenticates API calls to the Agora Conversational AI service.
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
     const scenario = getScenarioConfig();
-    const scenarioTools = getScenarioTools();
+    const workspaceSession = getWorkspaceSession(request);
+    const voiceInvitationScope = `${workspaceSession.participantId}:${channel_name}`;
+    const toolBaseUrl = process.env.SCENARIO_TOOL_BASE_URL?.trim();
+    const scenarioTools = workspaceSession.hasCookie && toolBaseUrl?.startsWith('https://')
+      ? getScenarioTools({
+          baseUrl: toolBaseUrl,
+          channelName: channel_name,
+          requesterId: voiceInvitationScope,
+          secret: appCertificate,
+        })
+      : [];
+    if (scenarioTools.length > 0 && typeof invite_token === 'string' && invite_token.trim()) {
+      bindInvitationSession({
+        participantId: voiceInvitationScope,
+        inviteToken: invite_token.trim(),
+      });
+    }
+
+    const toolsEnabled = scenarioTools.length > 0;
+    const greeting = toolsEnabled
+      ? "Hi, I am Riley. This is a practice reminder for a fictional Agora webinar. May I give you the short reminder?"
+      : scenario.greeting;
     // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
     // positional-argument mismatch that otherwise creates a one-second token.
     const token = ConvoAITokenBuilder.buildToken(
@@ -65,8 +88,8 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id),
-      greeting: scenario.greeting,
+      instructions: getScenarioPrompt(scenario.id, new Date(), { toolsEnabled }),
+      greeting,
       failureMessage: 'Please wait a moment.',
       maxHistory: 50,
       // VAD controls how the agent detects the start and end of a user's turn.
@@ -89,8 +112,30 @@ export async function POST(request: NextRequest) {
         },
       },
       // RTM is required for transcript events in the browser client.
-      // This first version never enables business tools.
-      advancedFeatures: { enable_rtm: true, enable_tools: false },
+      // HTTP tools are enabled automatically when an HTTPS tool base URL is configured.
+      advancedFeatures: { enable_rtm: true, enable_tools: toolsEnabled },
+      fillerWords: toolsEnabled
+        ? {
+            enable: true,
+            trigger: {
+              mode: 'fixed_time',
+              fixed_time_config: {
+                response_wait_ms: 1500,
+              },
+            },
+            content: {
+              mode: 'static',
+              static_config: {
+                phrases: [
+                  'Let me check that for you.',
+                  'One moment while I check the event details.',
+                  'Checking your invitation now.',
+                ],
+                selection_rule: 'round_robin',
+              },
+            },
+          }
+        : undefined,
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -118,7 +163,7 @@ export async function POST(request: NextRequest) {
       .withLlm(
         new OpenAI({
           model: RUNTIME_PROFILE.reasoning.model,
-          greetingMessage: scenario.greeting,
+          greetingMessage: greeting,
           failureMessage: 'Please wait a moment.',
           maxHistory: 15,
           tools: scenarioTools.length > 0 ? scenarioTools : undefined,
@@ -133,7 +178,7 @@ export async function POST(request: NextRequest) {
         //   apiKey: requireEnv('NEXT_LLM_API_KEY'),
         //   url: requireEnv('NEXT_LLM_URL'),
         //   model: 'gpt-4o-mini',
-        //   greetingMessage: scenario.greeting,
+        //   greetingMessage: greeting,
         //   failureMessage: 'Please wait a moment.',
         //   maxHistory: 15,
         //   maxTokens: 1024,
