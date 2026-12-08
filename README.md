@@ -21,6 +21,7 @@ A voice AI event reminder demo built with Agora and Next.js. Role-play a reminde
 
 ## Features
 
+- Use a sample invitation to view a fictional webinar, compare time zones, and review and save one current RSVP. The event card offers a calendar download and reveals a sample join URL for verified Yes or Maybe responses.
 - **Event introduction:** hear a short reminder after agreeing to continue.
 - **Schedule and agenda:** ask about the example webinar's audience, topics, duration, and time-zone conversions.
 - **Attendance conversation:** say yes, no, or undecided and revise your intention during the call.
@@ -101,6 +102,10 @@ Each session ends automatically after 10 minutes; choose Start again to continue
 
 The maintained Community demo uses GitHub Actions for production deployment after verification. README/documentation-only updates do not deploy; application, asset, dependency and build configuration changes on `main` do. See [maintainer deployment setup](https://github.com/AgoraIO-Community/agora-event-reminder-assistant-demo/blob/main/docs/npm-release.md#production-website-deployment-with-github-actions) for credentials, path filters and manual deployment. The production workflow runs only in the Community repository.
 
+### Sandbox storage and voice tools
+
+For persistent sandbox records, run a single Next.js instance on Node.js 24 with a writable disk. SQLite defaults to `.scenario-data/`. Set `SCENARIO_DB_PATH` to a file on a persistent volume for Docker or a hosted server. Use Vercel for the voice preview or deploy the full sandbox on a persistent Node.js host. Manual edits work on localhost. To let the managed Agent use the same records, set `SCENARIO_TOOL_BASE_URL` to the trusted public HTTPS origin of that server and load the workspace before starting the voice session.
+
 ## How It Works
 
 1. **Start a conversation:** Choose **Start event reminder** and allow microphone access.
@@ -128,15 +133,15 @@ Next.js issues browser tokens and supplies the scenario instructions when starti
 
 ### Do I need an event or calendar service to try this demo?
 
-No. The demo generates a fictional webinar schedule for each new conversation.
+The workspace uses a seeded schedule and supplies an .ics download. The voice-only preview generates a fictional reminder from the current New York date.
 
 ### What should I say when the reminder starts?
 
 Agree to hear it, ask a schedule or agenda question, or say whether you plan to attend. Try “Yes, please give me the short reminder,” then “What time is it in California?” You can decline or change your intention during the call.
 
-### Why does the event date change in a new call?
+### How does the demo choose the event date?
 
-Each new call uses a fictional webinar on the following New York calendar day, from 2 to 2:45 PM Eastern. That schedule stays fixed within the call. This keeps the demo usable over time; it does not move a real event or schedule a notification.
+The SQLite sandbox seeds a fictional webinar for the following New York calendar day, from 2 to 2:45 PM Eastern, when it first initializes. Voice sessions with sandbox tools read this fixed schedule. Voice-only sessions generate a new fictional example when they start.
 
 ### Why can’t I start a voice session?
 

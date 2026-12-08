@@ -14,6 +14,8 @@ export interface AgoraTokenData {
 export interface ClientStartRequest {
   requester_id: string;
   channel_name: string;
+  invite_token?: string;
+  attendee_time_zone?: string;
 }
 
 export interface StopConversationRequest {

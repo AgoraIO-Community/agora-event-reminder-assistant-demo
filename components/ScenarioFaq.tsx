@@ -23,19 +23,19 @@ const questions = [
   },
   {
     "question": "What is this assistant intended to do?",
-    "answer": "It demonstrates a proactive reminder and attendance-intention conversation for one fictional webinar, Building better customer conversations. Each new conversation uses a fictional online event on the following day in New York, from 2 to 2:45 PM Eastern (11 to 11:45 AM Pacific). The assistant gives the exact date and date-correct time zones. That schedule stays fixed for the conversation."
+    "answer": "It demonstrates an inbound reminder for Building better customer conversations, a fictional webinar. The event card shows the stored schedule, agenda, and local time and offers a calendar download."
   },
   {
     "question": "Can it set my own reminder or register me?",
-    "answer": "No. It does not create personal reminders, send notifications, add calendar entries or register attendees. Your attendance intention is discussed and recapped only in this conversation; it is not saved or sent to an organizer."
+    "answer": "You can confirm a sandbox RSVP for a valid sample invitation and download an .ics file for your calendar. A real registration or reminder requires an organizer’s service."
   },
   {
     "question": "Where is the join link or recording?",
-    "answer": "No join link is configured for this fictional event. A real attendee would use their own registration confirmation. Recording is planned only in the example; no recording availability or delivery is guaranteed."
+    "answer": "Confirm Yes or Maybe with a verified invitation to see the sample join link in the event card. Recording is planned in the fictional example."
   },
   {
     "question": "Can I change what I said?",
-    "answer": "Yes. Tell the assistant which detail to correct, ask it to repeat or clarify an answer, or request a verbal recap. Details are used within the current conversation; this demo does not save business results or remember them across sessions."
+    "answer": "Yes. Choose Yes, No, or Maybe in the event card, then confirm to update the single current sandbox RSVP."
   },
   {
     "question": "What if my microphone does not work?",
