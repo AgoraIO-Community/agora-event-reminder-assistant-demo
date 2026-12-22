@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> **Conversational AI v3:** this branch uses the Agora Conversational AI v3 API through `agora-agents` 3. The previous v2 Engine version stays on the [`v2` branch](https://github.com/AgoraIO-Community/agora-event-reminder-assistant-demo/tree/v2).
+
 A voice AI event reminder demo built with Agora and Next.js. Role-play a reminder for a fictional webinar, ask about its agenda and timing, and discuss whether you plan to attend.
 
 **[Try the live demo →](https://agora-event-reminder-assistant-demo.vercel.app)**
